@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI角色扮演 - 与虚拟角色语音聊天</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #6c5ce7;
+            --primary-dark: #5649c7;
+            --secondary: #00cec9;
+            --dark: #2d3436;
+            --light: #f7f9fc;
+            --gray: #dfe6e9;
+            --success: #00b894;
+            --warning: #fdcb6e;
+            --danger: #ff7675;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.8rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        header p {
+            font-size: 1.2rem;
+            color: var(--dark);
+            max-width: 700px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 角色选择面板 */
+        .role-panel {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            height: fit-content;
+        }
+
+        .search-box {
+            display: flex;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid var(--gray);
+            border-radius: 8px 0 0 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary);
+        }
+
+        .search-box button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 0 8px 8px 0;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .search-box button:hover {
+            background: var(--primary-dark);
+        }
+
+        .role-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px;
+        }
+
+        .role-card {
+            background: var(--light);
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-align: center;
+        }
+
+        .role-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .role-card.active {
+            border: 3px solid var(--primary);
+        }
+
+        .role-card img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+        }
+
+        .role-card h3 {
+            padding: 12px 5px;
+            font-size: 1rem;
+        }
+
+        /* 聊天界面 */
+        .chat-panel {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 75vh;
+        }
+
+        .chat-header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+        }
+
+        .chat-header img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 15px;
+            border: 3px solid white;
+        }
+
+        .character-info h2 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        .character-info p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f9fafc;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            max-width: 85%;
+        }
+
+        .message.user {
+            margin-left: auto;
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 0 10px;
+        }
+
+        .message-content {
+            padding: 12px 15px;
+            border-radius: 18px;
+            position: relative;
+        }
+
+        .message.character .message-content {
+            background: white;
+            border: 1px solid var(--gray);
+            border-radius: 18px 18px 18px 4px;
+        }
+
+        .message.user .message-content {
+            background: var(--primary);
+            color: white;
+            border-radius: 18px 18px 4px 18px;
+        }
+
+        .message-text {
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .chat-controls {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid var(--gray);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid var(--gray);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: var(--primary);
+        }
+
+        .voice-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-size: 1.2rem;
+        }
+
+        .voice-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .voice-btn.recording {
+            background: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 118, 117, 0.7); }
+            70% { box-shadow: 0 0 0 12px rgba(255, 118, 117, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 118, 117, 0); }
+        }
+
+        .send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .waveform {
+            height: 50px;
+            background: var(--light);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            display: none;
+        }
+
+        .waveform.active {
+            display: flex;
+        }
+
+        .wave {
+            display: inline-block;
+            width: 4px;
+            height: 20px;
+            background: var(--primary);
+            margin: 0 2px;
+            border-radius: 2px;
+            animation: wave 1s ease-in-out infinite;
+        }
+
+        .wave:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .wave:nth-child(3) {
+            animation-delay: 0.2s;
+        }
+
+        .wave:nth-child(4) {
+            animation-delay: 0.3s;
+        }
+
+        .wave:nth-child(5) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.5); }
+            50% { transform: scaleY(1.5); }
+        }
+
+        .status-indicator {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--primary);
+            height: 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px 0;
+            margin-top: 30px;
+            color: var(--dark);
+            font-size: 0.9rem;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .feature-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .feature-card i {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        .feature-card h3 {
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .chat-panel {
+                height: 65vh;
+            }
+            
+            .role-list {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI角色扮演语音聊天</h1>
+            <p>与您喜爱的虚拟角色进行沉浸式语音对话 - 哈利波特、苏格拉底、福尔摩斯等角色等待与您交流</p>
+        </header>
+
+        <div class="features">
+            <div class="feature-card">
+                <i class="fas fa-microphone-alt"></i>
+                <h3>语音聊天</h3>
+                <p>使用先进的语音识别技术进行自然对话</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-robot"></i>
+                <h3>智能角色</h3>
+                <p>角色具有独特个性和知识库，提供真实互动体验</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-book"></i>
+                <h3>故事讲述</h3>
+                <p>让角色讲述他们的故事和经历</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-graduation-cap"></i>
+                <h3>教育价值</h3>
+                <p>通过与历史人物对话学习知识</p>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="role-panel">
+                <div class="search-box">
+                    <input type="text" id="role-search" placeholder="搜索角色...">
+                    <button id="search-btn"><i class="fas fa-search"></i></button>
+                </div>
+                <div class="role-list" id="role-list">
+                    <!-- 角色卡片将通过JS动态生成 -->
+                </div>
+            </div>
+
+            <div class="chat-panel">
+                <div class="chat-header">
+                    <img id="current-role-img" src="https://i.pravatar.cc/150?img=1" alt="角色头像">
+                    <div class="character-info">
+                        <h2 id="current-role-name">选择角色开始聊天</h2>
+                        <p id="current-role-desc">请从左侧选择一个角色开始对话</p>
+                    </div>
+                </div>
+                
+                <div class="chat-messages" id="chat-messages">
+                    <!-- 聊天消息将通过JS动态生成 -->
+                </div>
+                
+                <div class="chat-controls">
+                    <div class="waveform" id="waveform">
+                        <div class="wave"></div>
+                        <div class="wave"></div>
+                        <div class="wave"></div>
+                        <div class="wave"></div>
+                        <div class="wave"></div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <input type="text" class="chat-input" id="text-input" placeholder="输入消息...">
+                        <button class="voice-btn" id="voice-btn">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="input-group">
+                        <button class="send-btn" id="send-btn">
+                            <i class="fas fa-paper-plane"></i>&nbsp; 发送消息
+                        </button>
+                    </div>
+                    
+                    <div class="status-indicator" id="status-indicator"></div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>AI角色扮演语音聊天网站 &copy; 2025 | 使用GPT-4-turbo和Google Cloud语音技术</p>
+        </footer>
+    </div>
+
+    <script>
+        // 角色数据
+        const roles = [
+            {
+                id: 1,
+                name: "哈利·波特",
+                description: "霍格沃茨魔法学校学生，大难不死的男孩",
+                image: "https://i.pravatar.cc/150?img=1",
+                skills: ["魔法知识问答", "霍格沃茨故事", "魁地奇解说"]
+            },
+            {
+                id: 2,
+                name: "苏格拉底",
+                description: "古希腊哲学家，西方哲学的奠基人",
+                image: "https://i.pravatar.cc/150?img=2",
+                skills: ["哲学问答", "伦理讨论", "辩证法演示"]
+            },
+            {
+                id: 3,
+                name: "夏洛克·福尔摩斯",
+                description: "著名侦探，推理大师",
+                image: "https://i.pravatar.cc/150?img=3",
+                skills: ["推理谜题", "案件分析", "观察技巧"]
+            },
+            {
+                id: 4,
+                name: "伊丽莎白女王",
+                description: "英国历史上著名的女王",
+                image: "https://i.pravatar.cc/150?img=4",
+                skills: ["历史知识", "政治见解", "皇室故事"]
+            },
+            {
+                id: 5,
+                name: "爱因斯坦",
+                description: "理论物理学家，相对论创立者",
+                image: "https://i.pravatar.cc/150?img=5",
+                skills: ["物理知识", "科学思维", "创新理念"]
+            },
+            {
+                id: 6,
+                name: "达芬奇",
+                description: "文艺复兴时期天才艺术家和发明家",
+                image: "https://i.pravatar.cc/150?img=6",
+                skills: ["艺术见解", "发明创意", "跨学科思维"]
+            }
+        ];
+
+        // DOM元素
+        const roleList = document.getElementById('role-list');
+        const roleSearch = document.getElementById('role-search');
+        const searchBtn = document.getElementById('search-btn');
+        const currentRoleImg = document.getElementById('current-role-img');
+        const currentRoleName = document.getElementById('current-role-name');
+        const currentRoleDesc = document.getElementById('current-role-desc');
+        const chatMessages = document.getElementById('chat-messages');
+        const textInput = document.getElementById('text-input');
+        const voiceBtn = document.getElementById('voice-btn');
+        const sendBtn = document.getElementById('send-btn');
+        const waveform = document.getElementById('waveform');
+        const statusIndicator = document.getElementById('status-indicator');
+
+        // 当前选中的角色
+        let currentRole = null;
+        // 录音状态
+        let isRecording = false;
+        // 模拟的聊天记录
+        let chatHistory = [];
+
+        // 初始化角色列表
+        function renderRoles(rolesToRender) {
+            roleList.innerHTML = '';
+            rolesToRender.forEach(role => {
+                const roleCard = document.createElement('div');
+                roleCard.className = 'role-card';
+                roleCard.innerHTML = `
+                    <img src="${role.image}" alt="${role.name}">
+                    <h3>${role.name}</h3>
+                `;
+                roleCard.addEventListener('click', () => selectRole(role));
+                roleList.appendChild(roleCard);
+            });
+        }
+
+        // 选择角色
+        function selectRole(role) {
+            currentRole = role;
+            currentRoleImg.src = role.image;
+            currentRoleName.textContent = role.name;
+            currentRoleDesc.textContent = role.description;
+            
+            // 清除聊天记录
+            chatHistory = [];
+            renderChatHistory();
+            
+            // 添加欢迎消息
+            setTimeout(() => {
+                addCharacterMessage(`你好！我是${role.name}。${role.description}，有什么我可以帮你的吗？`);
+            }, 500);
+            
+            // 更新角色卡片选中状态
+            document.querySelectorAll('.role-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+        }
+
+        // 添加用户消息
+        function addUserMessage(text) {
+            const message = {
+                id: Date.now(),
+                text: text,
+                sender: 'user',
+                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            };
+            chatHistory.push(message);
+            renderChatHistory();
+        }
+
+        // 添加角色消息
+        function addCharacterMessage(text) {
+            const message = {
+                id: Date.now(),
+                text: text,
+                sender: 'character',
+                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            };
+            chatHistory.push(message);
+            renderChatHistory();
+            
+            // 模拟AI思考时间
+            statusIndicator.textContent = `${currentRole.name}正在思考...`;
+            setTimeout(() => {
+                statusIndicator.textContent = '';
+            }, 2000);
+        }
+
+        // 渲染聊天记录
+        function renderChatHistory() {
+            chatMessages.innerHTML = '';
+            chatHistory.forEach(message => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${message.sender}`;
+                
+                const avatar = document.createElement('img');
+                avatar.className = 'avatar';
+                avatar.src = message.sender === 'user' ? 
+                    'https://i.pravatar.cc/150?img=7' : currentRole.image;
+                avatar.alt = message.sender === 'user' ? '用户头像' : currentRole.name;
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                
+                const textDiv = document.createElement('div');
+                textDiv.className = 'message-text';
+                textDiv.textContent = message.text;
+                
+                const timeDiv = document.createElement('div');
+                timeDiv.className = 'message-time';
+                timeDiv.textContent = message.time;
+                
+                contentDiv.appendChild(textDiv);
+                contentDiv.appendChild(timeDiv);
+                
+                messageDiv.appendChild(avatar);
+                messageDiv.appendChild(contentDiv);
+                
+                chatMessages.appendChild(messageDiv);
+            });
+            
+            // 滚动到底部
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // 发送文本消息
+        function sendTextMessage() {
+            const text = textInput.value.trim();
+            if (text && currentRole) {
+                addUserMessage(text);
+                textInput.value = '';
+                
+                // 模拟AI回复
+                setTimeout(() => {
+                    const responses = [
+                        `这是一个有趣的问题！作为${currentRole.name}，我认为...`,
+                        `让我想想...${text}？这让我想起了一个相关的经历。`,
+                        `你提出了一个很好的观点。根据我的经验...`,
+                        `这个问题很有深度。我的看法是...`,
+                        `感谢你的提问！关于${text}，我可以分享一些见解...`
+                    ];
+                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                    addCharacterMessage(randomResponse);
+                }, 1500);
+            }
+        }
+
+        // 语音控制
+        voiceBtn.addEventListener('click', toggleRecording);
+        
+        function toggleRecording() {
+            if (!currentRole) {
+                alert('请先选择一个角色！');
+                return;
+            }
+            
+            if (isRecording) {
+                // 停止录音
+                isRecording = false;
+                voiceBtn.classList.remove('recording');
+                waveform.classList.remove('active');
+                voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+                statusIndicator.textContent = '录音已停止，处理中...';
+                
+                // 模拟语音识别结果
+                setTimeout(() => {
+                    const questions = [
+                        "你能告诉我一些关于你自己的事情吗？",
+                        "你最有名的成就是什么？",
+                        "你能分享一个有趣的故事吗？",
+                        "你对未来有什么看法？",
+                        "你最大的挑战是什么？"
+                    ];
+                    const randomQuestion = questions[Math.floor(Math.random() * questions.length)];
+                    addUserMessage(randomQuestion);
+                    statusIndicator.textContent = '';
+                    
+                    // 模拟AI回复
+                    setTimeout(() => {
+                        const responses = [
+                            `这是一个很好的问题！让我想想...`,
+                            `我很高兴你问这个。作为${currentRole.name}，我想说...`,
+                            `这让我想起了一个重要的经历...`,
+                            `关于这个问题，我的观点是...`,
+                            `谢谢你的提问！我认为...`
+                        ];
+                        const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                        addCharacterMessage(randomResponse);
+                    }, 1500);
+                }, 1000);
+            } else {
+                // 开始录音
+                isRecording = true;
+                voiceBtn.classList.add('recording');
+                waveform.classList.add('active');
+                voiceBtn.innerHTML = '<i class="fas fa-square"></i>';
+                statusIndicator.textContent = '正在录音...请说话';
+            }
+        }
+
+        // 发送按钮事件
+        sendBtn.addEventListener('click', sendTextMessage);
+        
+        // 回车发送消息
+        textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendTextMessage();
+            }
+        });
+
+        // 搜索功能
+        searchBtn.addEventListener('click', searchRoles);
+        roleSearch.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchRoles();
+            }
+        });
+        
+        function searchRoles() {
+            const searchTerm = roleSearch.value.toLowerCase().trim();
+            if (searchTerm) {
+                const filteredRoles = roles.filter(role => 
+                    role.name.toLowerCase().includes(searchTerm) || 
+                    role.description.toLowerCase().includes(searchTerm)
+                );
+                renderRoles(filteredRoles);
+            } else {
+                renderRoles(roles);
+            }
+        }
+
+        // 初始化页面
+        renderRoles(roles);
+    </script>
+</body>
+</html>
